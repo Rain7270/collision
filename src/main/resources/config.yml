@@ -1,0 +1,45 @@
+# ---------------------------------------------------------------
+#  Collision - two worlds, each hanging upside-down in the other's sky
+# ---------------------------------------------------------------
+
+# The two colliding worlds (folder names in your server directory).
+# world-b is created automatically if it doesn't exist. To use a map
+# from ANOTHER server, stop this server and copy that world folder in
+# with the name given here.
+world-a: world
+world-b: world_b
+
+# Vertical layout. Each world's terrain (from slice-bottom-y up to its
+# surface) is mirrored into the other world's sky between sky-min-y and
+# sky-top-y.
+#
+#   mirrored height = slice-bottom-y + sky-top-y - original height
+#
+# Smaller slice-bottom-y = the sky world hangs CLOSER to the ground.
+# sky-min-y MUST be above the highest real terrain in both worlds.
+slice-bottom-y: 0
+sky-top-y: 319
+sky-min-y: 190
+
+# Build the sky automatically whenever a chunk loads.
+# Turn off if you only want to use /collision build.
+auto-build: true
+
+# How many milliseconds per tick the builder may use (1-45).
+# Lower = less lag, slower building.
+ms-per-tick: 20
+
+# SOLID: water/lava in the sky become the blocks below (no flooding).
+# REAL : real water/lava in the sky. Looks like the waterfalls in your
+#        screenshot, but it WILL flow and flood. Fine for a short take.
+fluid-mode: SOLID
+water-replacement: BLUE_STAINED_GLASS
+lava-replacement: MAGMA_BLOCK
+
+# Flat layer at the very top of the sky terrain, or NONE.
+top-cap: BEDROCK
+
+flip:
+  # Short blackout + sound when you flip.
+  effects: true
+  cooldown-ms: 2000

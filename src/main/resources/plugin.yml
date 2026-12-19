@@ -1,0 +1,15 @@
+name: Collision
+main: dev.collision.CollisionPlugin
+version: 1.0.0
+api-version: '1.21'
+description: Two worlds collide - one hangs upside-down in the other's sky, and touching it flips you over.
+commands:
+  collision:
+    description: Control the world collision
+    usage: /collision <build|clear|flip|status|reload>
+    aliases: [col]
+    permission: collision.admin
+permissions:
+  collision.admin:
+    description: Use /collision
+    default: op

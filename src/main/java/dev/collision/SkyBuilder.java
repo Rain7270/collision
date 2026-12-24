@@ -225,6 +225,17 @@ final class SkyBuilder {
             return (lava ? s.lavaSub : s.waterSub).createBlockData();
         }
 
+        // Outdoor lights become glowing blocks, so the other world looks lived in.
+        String name = type.name();
+        if ((name.endsWith("TORCH") && !name.startsWith("REDSTONE"))
+                || name.endsWith("CAMPFIRE")
+                || (name.endsWith("LANTERN") && type != Material.SEA_LANTERN && type != Material.JACK_O_LANTERN)) {
+            return Material.SHROOMLIGHT.createBlockData();
+        }
+
+        // Grass can't survive upside-down; moss keeps the other world green.
+        if (type == Material.GRASS_BLOCK) return Material.MOSS_BLOCK.createBlockData();
+
         // Plants, torches, rails, etc. would pop off when hanging upside-down.
         if (!type.isSolid()) return null;
 

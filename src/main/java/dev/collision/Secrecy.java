@@ -69,15 +69,26 @@ final class Secrecy implements Listener {
         e.setRespawnLocation(worldB().getSpawnLocation());
     }
 
-    /** Coming back from the shared Nether, group B returns to their own Overworld. */
-    @EventHandler(ignoreCancelled = true)
+    /** Remember which Overworld a player left for the Nether, and send them back to that one. */
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     public void onPortal(PlayerPortalEvent e) {
         Location to = e.getTo();
-        if (!inB(e.getPlayer()) || worldB() == null || to == null) return;
-        if (e.getFrom().getWorld().getEnvironment() != World.Environment.NETHER) return;
-        to = to.clone();
-        to.setWorld(worldB());
-        e.setTo(to);
+        if (to == null) return;
+        Player p = e.getPlayer();
+        NamespacedKey key = new NamespacedKey(plugin, "nether_from");
+        World.Environment from = e.getFrom().getWorld().getEnvironment();
+
+        if (from == World.Environment.NORMAL && to.getWorld().getEnvironment() == World.Environment.NETHER) {
+            p.getPersistentDataContainer().set(key, PersistentDataType.STRING, e.getFrom().getWorld().getName());
+        } else if (from == World.Environment.NETHER && to.getWorld().getEnvironment() == World.Environment.NORMAL) {
+            String saved = p.getPersistentDataContainer().get(key, PersistentDataType.STRING);
+            World back = saved == null ? null : Bukkit.getWorld(saved);
+            if (back == null && inB(p)) back = worldB(); // no note yet: use their home world
+            if (back == null) return;
+            Location target = to.clone();
+            target.setWorld(back);
+            e.setTo(target);
+        }
     }
 
     private void refresh(Player p) {

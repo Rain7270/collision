@@ -14,7 +14,7 @@ import java.util.Locale;
 
 final class CollisionCommand implements TabExecutor {
 
-    private static final List<String> SUBS = List.of("build", "clear", "flip", "status", "reload");
+    private static final List<String> SUBS = List.of("build", "clear", "flip", "status", "reload", "auto", "speed");
 
     private final CollisionPlugin plugin;
 
@@ -46,9 +46,39 @@ final class CollisionCommand implements TabExecutor {
                 plugin.reloadSettings();
                 say(sender, "Config reloaded. (Height settings only affect chunks built from now on.)");
             }
+            case "auto" -> {
+                if (args.length < 2 || !(args[1].equalsIgnoreCase("on") || args[1].equalsIgnoreCase("off"))) {
+                    say(sender, "Auto-build is " + (plugin.settings().autoBuild ? "on" : "off")
+                            + ". Use /collision auto on|off");
+                    return true;
+                }
+                set("auto-build", args[1].equalsIgnoreCase("on"));
+                say(sender, "Auto-build is now " + args[1].toLowerCase(Locale.ROOT)
+                        + ". Areas already loaded may need /collision build.");
+            }
+            case "speed" -> {
+                if (args.length < 2) {
+                    say(sender, "Speed is " + plugin.settings().msPerTick + " ms per tick. Use /collision speed 1-45");
+                    return true;
+                }
+                try {
+                    set("ms-per-tick", Math.max(1, Math.min(45, Integer.parseInt(args[1]))));
+                    say(sender, "Speed is now " + plugin.settings().msPerTick + " ms per tick.");
+                } catch (NumberFormatException ex) {
+                    say(sender, "Speed must be a number from 1 to 45.");
+                }
+            }
             default -> help(sender);
         }
         return true;
+    }
+
+    /** Change one config value, save it, and apply it right away. */
+    private void set(String key, Object value) {
+        plugin.reloadConfig(); // keep any hand edits made to config.yml
+        plugin.getConfig().set(key, value);
+        plugin.saveConfig();
+        plugin.reloadSettings();
     }
 
     private void queue(CommandSender sender, String[] args, boolean build) {
@@ -103,6 +133,8 @@ final class CollisionCommand implements TabExecutor {
         say(sender, "/collision flip            - flip to the other world right now");
         say(sender, "/collision status          - builder progress");
         say(sender, "/collision reload          - reload config.yml");
+        say(sender, "/collision auto on|off     - turn auto-build on or off");
+        say(sender, "/collision speed <1-45>    - build time per tick in ms");
     }
 
     private static void say(CommandSender sender, String text) {

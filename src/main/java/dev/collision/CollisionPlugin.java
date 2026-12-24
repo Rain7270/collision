@@ -28,6 +28,7 @@ public final class CollisionPlugin extends JavaPlugin {
         builder.start();
 
         Bukkit.getPluginManager().registerEvents(new CollisionListener(this), this);
+        Bukkit.getPluginManager().registerEvents(new Secrecy(this), this);
 
         PluginCommand command = getCommand("collision");
         if (command != null) {

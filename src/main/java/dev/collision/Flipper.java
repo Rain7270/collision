@@ -57,7 +57,6 @@ final class Flipper {
             if (!world.getBlockAt(bx, by, bz).getType().isSolid()) continue;
 
             // Make sure it's really the copied terrain and not something the player built.
-            if (!partner.isChunkLoaded(bx >> 4, bz >> 4)) continue;
             if (partner.getBlockAt(bx, py, bz).getType().isAir()) continue;
             return true;
         }

@@ -3,35 +3,51 @@
 # ---------------------------------------------------------------
 
 # The two colliding worlds (folder names in your server directory).
-# world-b is created automatically if it doesn't exist. To use a map
-# from ANOTHER server, stop this server and copy that world folder in
-# with the name given here.
+# world-b is created automatically if it doesn't exist.
 world-a: world
 world-b: world_b
 
-# Vertical layout. Each world's terrain (from slice-bottom-y up to its
-# surface) is mirrored into the other world's sky between sky-min-y and
-# sky-top-y.
+# Players listed here are Group B and live in world-b. Everyone else is
+# Group A and lives in world-a. Names are not case sensitive.
+group-b: []
+
+# Keep the two groups hidden from each other until the barrier opens.
+secrecy: true
+
+# Vertical layout. Terrain from slice-bottom-y up is mirrored into the
+# other world's sky, ending at sky-top-y:
 #
 #   mirrored height = slice-bottom-y + sky-top-y - original height
 #
-# Smaller slice-bottom-y = the sky world hangs CLOSER to the ground.
-# sky-min-y MUST be above the highest real terrain in both worlds.
 slice-bottom-y: 0
 sky-top-y: 319
+
+# Only used to recognise skies built by version 1.0 of this plugin.
+# Leave it at the value you used back then.
 sky-min-y: 190
 
-# Build the sky automatically whenever a chunk loads.
-# Turn off if you only want to use /collision build.
-auto-build: true
+# Build the sky whenever a chunk loads. This is the starting state after
+# every restart. "/collision auto on" turns it on until the next restart.
+autobuild:
+  enabled-by-default: false
 
 # How many milliseconds per tick the builder may use (1-45).
 # Lower = less lag, slower building.
-ms-per-tick: 20
+ms-per-tick: 30
+
+construction:
+  # How fast the incursion builds, so the sky appears bit by bit.
+  chunks-per-second: 40
+  # How many chunks may be loading for the builder at the same time.
+  max-concurrent-loads: 16
+  # How far around each player and each spawn must be ready before the
+  # barrier opens, in chunks.
+  radius: 8
+  # Blocks of open air always kept between real ground and the sky above it.
+  ground-gap: 8
 
 # SOLID: water/lava in the sky become the blocks below (no flooding).
-# REAL : real water/lava in the sky. Looks like the waterfalls in your
-#        screenshot, but it WILL flow and flood. Fine for a short take.
+# REAL : real water/lava in the sky. It WILL flow and flood.
 fluid-mode: SOLID
 water-replacement: BLUE_STAINED_GLASS
 lava-replacement: MAGMA_BLOCK
@@ -39,7 +55,42 @@ lava-replacement: MAGMA_BLOCK
 # Flat layer at the very top of the sky terrain, or NONE.
 top-cap: BEDROCK
 
+# Touching the sky with your head, and /collision flip.
 flip:
   # Short blackout + sound when you flip.
   effects: true
   cooldown-ms: 2000
+
+incursion:
+  # false = no event. The rest of the plugin still works by hand.
+  enabled: true
+  # Normal play before the warning. Only counts while someone is online.
+  delay-minutes: 90
+  warning-minutes: 5
+  darkness-duration-seconds: 30
+  # The copied sky blocks all sunlight. This lets players see it anyway.
+  night-vision: true
+  # Let the groups read each other's chat once the barrier is open.
+  shared-chat: false
+
+barrier:
+  enabled: true
+  # 160 is where the two worlds meet with the heights above.
+  height: 160
+  # PARTICLES or NONE. Crossing works either way.
+  visual: PARTICLES
+
+# Keep the sky up to date when the other world changes.
+sync:
+  enabled: true
+  # Wait this long after the last change, so many edits become one update.
+  batch-delay-seconds: 4
+  # Compare every loaded chunk this often, to catch changes made by
+  # commands or other plugins. 0 = never.
+  consistency-check-interval-minutes: 10
+
+transition:
+  # No fall damage after crossing, until you land or time runs out.
+  fall-protection: true
+  protection-timeout-seconds: 15
+  cooldown-seconds: 3

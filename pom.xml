@@ -6,11 +6,11 @@
 
     <groupId>dev.collision</groupId>
     <artifactId>Collision</artifactId>
-    <version>1.0.0</version>
+    <version>2.0.0</version>
     <packaging>jar</packaging>
 
     <properties>
-        <maven.compiler.release>21</maven.compiler.release>
+        <maven.compiler.release>25</maven.compiler.release>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
     </properties>
 
@@ -25,8 +25,8 @@
         <dependency>
             <groupId>io.papermc.paper</groupId>
             <artifactId>paper-api</artifactId>
-            <!-- Change this to match your server version, e.g. 1.21.8-R0.1-SNAPSHOT -->
-            <version>1.21.10-R0.1-SNAPSHOT</version>
+            <!-- Matches the server version. Paper's version names look like <minecraft>.build.<number>-<status>. -->
+            <version>26.4.1.build.90-beta</version>
             <scope>provided</scope>
         </dependency>
     </dependencies>
@@ -37,7 +37,7 @@
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-compiler-plugin</artifactId>
-                <version>3.13.0</version>
+                <version>3.14.1</version>
             </plugin>
         </plugins>
     </build>

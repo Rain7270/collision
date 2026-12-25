@@ -1,8 +1,6 @@
 package dev.collision;
 
-import org.bukkit.Bukkit;
 import org.bukkit.Location;
-import org.bukkit.Material;
 import org.bukkit.Sound;
 import org.bukkit.World;
 import org.bukkit.entity.Player;
@@ -26,6 +24,9 @@ import java.util.UUID;
  */
 final class Flipper {
 
+    /** How far to look sideways for a safe landing, in blocks. */
+    private static final int SEARCH = 16;
+
     private final CollisionPlugin plugin;
     private final Map<UUID, Long> lastFlip = new HashMap<>();
     private final Set<UUID> inFlight = new HashSet<>();
@@ -34,18 +35,16 @@ final class Flipper {
         this.plugin = plugin;
     }
 
+    void forget(Player player) {
+        lastFlip.remove(player.getUniqueId());
+    }
+
     /** Is the player's head pressed against the upside-down world? */
     boolean touchingSky(Player player, Location to) {
         World world = to.getWorld();
-        World partner = plugin.partnerOf(world);
-        if (partner == null) return false;
-
-        Settings s = plugin.settings();
+        SkyMap sky = plugin.sky();
         int by = (int) Math.floor(to.getY() + player.getHeight() + 0.2);
-        if (by < s.skyMinY || by > s.skyTopY || by >= world.getMaxHeight()) return false;
-
-        int py = s.mirror() - by; // matching block in the partner world
-        if (py < partner.getMinHeight() || py >= partner.getMaxHeight()) return false;
+        if (by >= world.getMaxHeight()) return false;
 
         double r = player.getWidth() / 2.0;
         double[][] offsets = {{0, 0}, {r, r}, {r, -r}, {-r, r}, {-r, -r}};
@@ -53,12 +52,8 @@ final class Flipper {
         for (double[] o : offsets) {
             int bx = (int) Math.floor(to.getX() + o[0]);
             int bz = (int) Math.floor(to.getZ() + o[1]);
-            if (!world.isChunkLoaded(bx >> 4, bz >> 4)) continue;
-            if (!world.getBlockAt(bx, by, bz).getType().isSolid()) continue;
-
-            // Make sure it's really the copied terrain and not something the player built.
-            if (partner.getBlockAt(bx, py, bz).getType().isAir()) continue;
-            return true;
+            // Only copied blocks count, not something the player built.
+            if (sky.isCopy(world, bx, by, bz) && world.getBlockAt(bx, by, bz).getType().isSolid()) return true;
         }
         return false;
     }
@@ -84,20 +79,20 @@ final class Flipper {
         final float pitch = loc.getPitch();
         final Vector velocity = player.getVelocity();
 
-        to.getChunkAtAsync(((int) Math.floor(x)) >> 4, ((int) Math.floor(z)) >> 4, true)
-                .whenComplete((chunk, error) -> Bukkit.getScheduler().runTask(plugin, () -> {
-                    if (error != null || !player.isOnline()) {
-                        inFlight.remove(id);
-                        return;
-                    }
-                    Location dest = findLanding(to, x, z, yaw, -pitch);
-                    if (dest == null) {
-                        inFlight.remove(id);
-                        player.sendMessage("Couldn't find solid ground on the other side.");
-                        return;
-                    }
-                    doTeleport(player, dest, velocity);
-                }));
+        plugin.ground().nearAsync(to, x, z, SEARCH, false).whenComplete((dest, error) -> {
+            if (error != null || !player.isOnline()) {
+                inFlight.remove(id);
+                return;
+            }
+            if (dest == null) {
+                inFlight.remove(id);
+                player.sendMessage("Couldn't find solid ground on the other side.");
+                return;
+            }
+            dest.setYaw(yaw);
+            dest.setPitch(-pitch);
+            doTeleport(player, dest, velocity);
+        });
     }
 
     private void doTeleport(Player player, Location dest, Vector oldVelocity) {
@@ -111,7 +106,7 @@ final class Flipper {
         player.setGliding(false);
 
         player.teleportAsync(dest).whenComplete((ok, error) ->
-                Bukkit.getScheduler().runTask(plugin, () -> {
+                plugin.onMain(() -> {
                     inFlight.remove(id);
                     if (player.isOnline()) {
                         player.setFallDistance(0f);
@@ -121,45 +116,5 @@ final class Flipper {
                         }
                     }
                 }));
-    }
-
-    /** Real ground at this X/Z in the other world, nudged sideways if it's lava or similar. */
-    private Location findLanding(World world, double x, double z, float yaw, float pitch) {
-        int bx = (int) Math.floor(x);
-        int bz = (int) Math.floor(z);
-
-        for (int r = 0; r <= 16; r++) {
-            for (int dx = -r; dx <= r; dx++) {
-                for (int dz = -r; dz <= r; dz++) {
-                    if (Math.max(Math.abs(dx), Math.abs(dz)) != r) continue;
-                    int cx = bx + dx;
-                    int cz = bz + dz;
-                    int y = surfaceY(world, cx, cz);
-                    if (y == Integer.MIN_VALUE) continue;
-                    if (!isSafe(world.getBlockAt(cx, y, cz).getType())) continue;
-
-                    double lx = (r == 0) ? x : cx + 0.5;
-                    double lz = (r == 0) ? z : cz + 0.5;
-                    return new Location(world, lx, y + 1.0, lz, yaw, pitch);
-                }
-            }
-        }
-        return null;
-    }
-
-    /** Highest solid or liquid block below the sky region (ignores the upside-down copy). */
-    private int surfaceY(World world, int x, int z) {
-        int start = Math.min(plugin.settings().skyMinY - 1, world.getMaxHeight() - 1);
-        for (int y = start; y >= world.getMinHeight(); y--) {
-            Material t = world.getBlockAt(x, y, z).getType();
-            if (t.isSolid() || t == Material.WATER || t == Material.LAVA) return y;
-        }
-        return Integer.MIN_VALUE;
-    }
-
-    private static boolean isSafe(Material m) {
-        return m != Material.LAVA && m != Material.MAGMA_BLOCK && m != Material.CACTUS
-                && m != Material.CAMPFIRE && m != Material.SOUL_CAMPFIRE
-                && m != Material.FIRE && m != Material.SOUL_FIRE;
     }
 }
